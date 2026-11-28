@@ -1,0 +1,79 @@
+/* ============================================================
+   Brand Reveal — Premium Cinematic Identity Sequence
+   ============================================================ */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+}
+
+/* ── Ambient radial glow ──────────────────────────────────── */
+
+.glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(20, 184, 166, 0.2) 0%,
+    rgba(0, 217, 255, 0.1) 40%,
+    transparent 70%
+  );
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* ── Logo ─────────────────────────────────────────────────── */
+
+.logoContainer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity, filter;
+}
+
+.logo {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ── Mobile adjustments ───────────────────────────────────── */
+
+@media (max-width: 640px) {
+  .glow {
+    width: 340px;
+    height: 340px;
+  }
+
+  .logo {
+    width: 88px;
+    height: 88px;
+  }
+}
+
+/* ── Reduced motion ───────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .glow,
+  .logoContainer {
+    animation: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}

@@ -1,0 +1,610 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// NOTE: SQLite does not support native enums.
+// Enum-like fields use String with application-level validation.
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  password     String
+  role         String        @default("EDITOR") // SUPER_ADMIN | ADMIN | EDITOR
+  tokenVersion Int           @default(1)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  activityLogs ActivityLog[]
+}
+
+model SiteSettings {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model NavigationItem {
+  id       String  @id @default(cuid())
+  label    String
+  href     String
+  order    Int     @default(0)
+  external Boolean @default(false)
+}
+
+// Legacy model kept for migration compatibility
+model Founder {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String
+  photo     String?
+  linkedin  String?
+  twitter   String?
+  github    String?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String?
+  photo     String?
+  linkedin  String?
+  twitter   String?
+  order     Int      @default(0)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Full Leadership Directory
+model Leadership {
+  id           String   @id @default(cuid())
+  publicId     String   @unique // e.g. "QA-001"
+  slug         String   @unique // e.g. "muhammad-murtaza"
+  name         String
+  // Position: CEO | CTO | CHAIRMAN | COO | CFO | DIRECTOR | LEAD_ENGINEER | RESEARCHER | ADVISOR | OTHER
+  position     String
+  roleType     String   @default("PREDEFINED") // PREDEFINED | CUSTOM
+  customRole   String?
+  department   String?
+  shortBio     String
+  fullBio      String?
+  photo        String?
+  email        String?
+  linkedin     String?
+  github       String?
+  website      String?
+  location     String?
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+
+model Product {
+  id           String           @id @default(cuid())
+  name         String
+  slug         String           @unique
+  description  String
+  category     String
+  status       String           @default("IN_DEVELOPMENT") // LIVE | BETA | IN_DEVELOPMENT | PLANNED
+  heroImage    String?
+  demoUrl      String?
+  docsUrl      String?
+  features     ProductFeature[]
+  technologies String
+  published    Boolean          @default(false)
+  order        Int              @default(0)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model ProductFeature {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  order       Int     @default(0)
+}
+
+model CaseStudy {
+  id             String            @id @default(cuid())
+  title          String
+  slug           String            @unique
+  client         String
+  industry       String
+  problem        String
+  solution       String
+  implementation String
+  technologies   String
+  results        String
+  year           Int
+  services       String
+  heroImage      String?
+  gallery        String            @default("[]") // JSON string array of image URLs
+  externalUrl    String?
+  metrics        CaseStudyMetric[]
+  published      Boolean           @default(false)
+  featured       Boolean           @default(false)
+  status         String            @default("Completed")
+  fullDescription String?
+  primaryCtaLabel String?
+  primaryCtaUrl   String?
+  secondaryCtaLabel String?
+  secondaryCtaUrl   String?
+  seoTitle        String?
+  seoDescription  String?
+  order          Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+}
+
+model CaseStudyMetric {
+  id          String    @id @default(cuid())
+  caseStudyId String
+  caseStudy   CaseStudy @relation(fields: [caseStudyId], references: [id], onDelete: Cascade)
+  label       String
+  value       String
+  description String?
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  category    String   // AI | SOFTWARE | PRODUCT | CONSULTING
+  description String
+  icon        String?
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Technology {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  shortDescription String
+  category         String   // AI/ML | Frontend | Backend | Database | Infrastructure | DevOps | API | Other
+  heroTitle        String?
+  heroDescription  String?
+  heroImage        String?
+  content          String?  // Rich text content for the page
+  features         String?  @default("[]") // JSON array of feature objects
+  useCases         String?  @default("[]") // JSON array of use case objects
+  ctaTitle         String?
+  ctaDescription   String?
+  ctaText          String?
+  ctaLink          String?
+  usage            String?
+  projects         String?
+  icon             String?
+  order            Int      @default(0)
+  published        Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String
+  content     String
+  coverImage  String?
+  category    String?
+  tags        String    @default("[]") // JSON array
+  author      String
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  metaTitle   String?
+  metaDesc    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  company   String?
+  role      String?
+  content   String
+  rating    Int      @default(5)
+  photo     String?
+  published Boolean  @default(false)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Client {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String?  @unique
+  logo        String?
+  website     String?
+  industry    String?
+  description String?
+  featured    Boolean  @default(true)
+  published   Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContactSubmission {
+  id          String   @id @default(cuid())
+  name        String
+  email       String
+  company     String?
+  phone       String?
+  projectType String?
+  budget      String?
+  message     String
+  status      String   @default("NEW") // NEW | CONTACTED | IN_PROGRESS | CLOSED | ARCHIVED
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  filename  String
+  url       String
+  type      String
+  size      Int
+  alt       String?
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  adminName  String?
+  adminEmail String?
+  action     String
+  entity     String
+  entityId   String?
+  entityName String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([action])
+  @@index([entity])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// CAREERS & BUSINESS PARTNERSHIPS
+// ─────────────────────────────────────────────────────────────
+
+model CareerApplication {
+  id                String           @id @default(cuid())
+  referenceId       String           @unique // e.g. "QA-CAR-1001"
+  fullName          String
+  email             String
+  phone             String?
+  currentLocation   String?
+  photoUrl          String?
+  linkedinUrl       String?
+  githubUrl         String?
+  portfolioUrl      String?
+  position          String
+  experienceLevel   String           // Student | Entry Level | Junior | Mid Level | Senior | Lead
+  skills            String
+  introduction      String
+  whyQuantumAI      String?
+  resumeUrl         String           // Secure file path/blob
+  additionalDocsUrl String?
+  workType          String           // Full Time | Part Time | Internship | Freelance | Contract | Remote
+  status            String           @default("NEW") // NEW | REVIEWING | SHORTLISTED | CONTACTED | INTERVIEW | ACCEPTED | REJECTED | CLOSED
+  displayOrder      Int              @default(100)
+  assignedTo        String?
+  notes             SubmissionNote[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}
+
+model PartnershipRequest {
+  id                     String           @id @default(cuid())
+  referenceId            String           @unique // e.g. "QA-PTR-2001"
+  fullName               String
+  company                String?
+  email                  String
+  phone                  String?
+  website                String?
+  country                String?
+  partnershipType        String           // Technology Partnership | Business Partnership | Strategic Partnership | Marketing Partnership | Investment | Outsourcing | Other
+  subject                String
+  message                String
+  budgetRange            String?
+  preferredContactMethod String?          // Email | Phone | WhatsApp | Video Call
+  attachmentUrl          String?
+  status                 String           @default("NEW") // NEW | REVIEWING | SHORTLISTED | CONTACTED | INTERVIEW | ACCEPTED | REJECTED | CLOSED
+  assignedTo             String?
+  notes                  SubmissionNote[]
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+}
+
+model CareerPosition {
+  id          String   @id @default(cuid())
+  title       String   @unique
+  department  String   @default("AI Engineering") // AI Engineering | Software | Infrastructure | Product | Operations
+  location    String   @default("Remote / Hybrid")
+  workType    String   @default("Full Time")
+  description String?
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SubmissionNote {
+  id                   String              @id @default(cuid())
+  careerApplicationId  String?
+  careerApplication    CareerApplication?  @relation(fields: [careerApplicationId], references: [id], onDelete: Cascade)
+  partnershipRequestId String?
+  partnershipRequest   PartnershipRequest? @relation(fields: [partnershipRequestId], references: [id], onDelete: Cascade)
+  authorName           String
+  authorEmail          String
+  content              String
+  createdAt            DateTime            @default(now())
+}
+
+// ─────────────────────────────────────────────────────────────
+// CENTRALIZED NOTIFICATION INBOX
+// ─────────────────────────────────────────────────────────────
+
+model Notification {
+  id              String    @id @default(cuid())
+  type            String    // CONTACT | CAREER | PARTNERSHIP | PROJECT_INQUIRY | NEWSLETTER | TESTIMONIAL | SYSTEM
+  title           String
+  subtitle        String?
+  senderName      String?
+  senderEmail     String?
+  preview         String
+  details         String?   // JSON stringified payload of the complete submission
+  referenceId     String?   // e.g. QA-CAR-1001, QA-PTR-2001
+  link            String?   // Link to dedicated admin view
+  read            Boolean   @default(false)
+  readAt          DateTime?
+  emailStatus     String    @default("PENDING") // PENDING | SENT | FAILED | SKIPPED
+  emailError      String?
+  emailSentAt     DateTime?
+  emailFailedAt   DateTime?
+  emailRetryCount Int       @default(0)
+  emailRecipient  String?   @default("support@quantumaitech.org")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([read])
+  @@index([type])
+  @@index([emailStatus])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// RECENTLY DELETED / RECOVERY SYSTEM
+// ─────────────────────────────────────────────────────────────
+
+model RecentlyDeleted {
+  id              String    @id @default(cuid())
+  entityType      String    // CASE_STUDY | PRODUCT | LEADERSHIP | TESTIMONIAL | SERVICE | TECHNOLOGY | BLOG_POST | CLIENT | CAREER_APPLICATION | PARTNERSHIP_REQUEST | CAREER_POSITION | CONTACT_SUBMISSION | MEDIA | NOTIFICATION | TEAM_MEMBER | FOUNDER
+  originalId      String
+  title           String
+  subtitle        String?
+  originalSection String
+  adminEmail      String?
+  adminName       String?
+  data            String    // Complete JSON snapshot with all fields, relations, and metadata
+  mediaUrls       String?   @default("[]") // JSON string array of media/attachment URLs
+  originalSlug    String?
+  status          String    @default("DELETED") // DELETED | RESTORED
+  deletedAt       DateTime  @default(now())
+  restoredAt      DateTime?
+  restoredBy      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([entityType])
+  @@index([originalId])
+  @@index([deletedAt])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────────────────────
+// ANNOUNCEMENTS, PROMOTIONS & POPUP CAMPAIGNS
+// ─────────────────────────────────────────────────────────────
+
+model Campaign {
+  id                   String    @id @default(cuid())
+  name                 String    // Internal administrative campaign name
+  headline             String?   // Public headline
+  description          String?   // Short promotional description
+  supportingText       String?   // Optional secondary/disclaimer text
+  badge                String?   // e.g. "NEW", "ANNOUNCEMENT", "SPECIAL OFFER", "BETA"
+  type                 String    @default("IMAGE_POPUP") // IMAGE_POPUP | ANNOUNCEMENT_POPUP | COMPACT_NOTIFICATION | PROMOTIONAL_BANNER | IMAGE_ONLY
+  imageUrl             String?   // Primary creative / visual URL
+  imageAlt             String?   // Accessibility alt text
+  mobileImageUrl       String?   // Optional mobile-specific image
+  ctaLabel             String?   // Call to action button label
+  destinationUrl       String?   // Target URL
+  openInNewTab         Boolean   @default(false)
+  status               String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED | DISABLED | EXPIRED
+  priority             Int       @default(0) // Higher integer = higher display priority
+  startDate            DateTime? // Publication start date/time
+  endDate              DateTime? // Publication expiry date/time
+  autoDismiss          Boolean   @default(true) // Auto-close enabled
+  dismissDuration      Int       @default(5) // Duration in seconds (4-5s default)
+  showProgress         Boolean   @default(true) // Thin countdown progress indicator
+  repeatPolicy         String    @default("SESSION") // EVERY_PAGE | SESSION | ONCE_PERSISTENT | COOLDOWN
+  cooldownMinutes      Int       @default(1440) // Minutes between reappearance if COOLDOWN
+  displayPosition      String    @default("TOP_RIGHT") // TOP_RIGHT | TOP_CENTER | TOP_BANNER | BOTTOM_RIGHT
+  allowClickEmptySpace Boolean   @default(false) // Whether clicking card backdrop follows URL
+  impressions          Int       @default(0) // Verified view impressions
+  clicks               Int       @default(0) // Verified clicks
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  creatorId            String?
+  creatorName          String?
+
+  @@index([status])
+  @@index([startDate])
+  @@index([endDate])
+  @@index([priority])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// QUANTUMBOT PHASE 7: USER ACCOUNTS, CONVERSATIONS & PREFERENCES
+// ─────────────────────────────────────────────────────────────
+
+model BotUser {
+  id                        String            @id @default(cuid())
+  email                     String            @unique
+  name                      String
+  passwordHash              String
+  role                      String            @default("USER") // Strictly USER (never grants /admin access)
+  status                    String            @default("ACTIVE") // ACTIVE | LIMITED | SUSPENDED
+  dailyMessageLimitOverride Int?
+  suspendedReason           String?
+  displayName               String?
+  responseStyle             String            @default("balanced") // balanced | concise | detailed | technical | beginner_friendly
+  language                  String            @default("English")
+  customInstructions        String?
+  defaultModelId            String?
+  defaultWebSearch          Boolean           @default(false)
+  enterToSend               Boolean           @default(true)
+  tokenVersion              Int               @default(1)
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+  conversations             BotConversation[]
+}
+
+model BotConversation {
+  id                String   @id
+  ownerId           String
+  botUserId         String?
+  botUser           BotUser? @relation(fields: [botUserId], references: [id], onDelete: Cascade)
+  title             String
+  modelId           String
+  pinned            Boolean  @default(false)
+  archived          Boolean  @default(false)
+  messagesJson      String
+  attachmentIdsJson String   @default("[]")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([ownerId, archived, updatedAt])
+  @@index([botUserId])
+}
+
+model BotPreference {
+  ownerId            String   @id
+  displayName        String?
+  responseStyle      String   @default("balanced")
+  language           String   @default("English")
+  customInstructions String?
+  defaultModelId     String?
+  defaultWebSearch   Boolean  @default(false)
+  enterToSend        Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────
+// QUANTUMBOT PHASE 8: ADMIN GOVERNANCE, MODELS, LIMITS & USAGE
+// ─────────────────────────────────────────────────────────────
+
+model BotProviderConfig {
+  provider          String    @id // gemini | openai | anthropic | openweight
+  enabled           Boolean   @default(true)
+  encryptedApiKey   String?   // AES-256-GCM encrypted API key; never exposed in plaintext
+  maskedKeyHint     String?   // e.g. "••••8Hw"
+  baseUrl           String?
+  openweightBackend String?   // groq | openrouter | together | ollama
+  monthlyBudgetUsd  Float?
+  alertThresholdPct Int       @default(80)
+  lastCheckedAt     DateTime?
+  lastStatusOk      Boolean?
+  lastLatencyMs     Int?
+  lastError         String?
+  updatedAt         DateTime  @updatedAt
+}
+
+model BotModelConfig {
+  id               String   @id
+  name             String
+  provider         String
+  modelIdentifier  String
+  description      String
+  capabilitiesJson String   // JSON ModelCapability[]
+  contextWindow    Int
+  maxOutputTokens  Int
+  inputPerMillion  Float    @default(0)
+  outputPerMillion Float    @default(0)
+  family           String?
+  recommendedFor   String?
+  enabled          Boolean  @default(true)
+  isDefault        Boolean  @default(false)
+  isCustom         Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model BotUsageLimits {
+  id                      String   @id @default("default")
+  anonMessagesPerHour     Int      @default(15)
+  anonMessagesPerDay      Int      @default(40)
+  authMessagesPerHour     Int      @default(60)
+  authMessagesPerDay      Int      @default(250)
+  perUserRequestsPerMinute Int     @default(12)
+  maxMessageChars         Int      @default(16000)
+  maxMessagesPerRequest   Int      @default(60)
+  maxAttachmentsPerMessage Int     @default(5)
+  maxDocImageBytes        Int      @default(15728640)
+  maxTextCodeBytes        Int      @default(2097152)
+  dailySpendingAlertUsd   Float    @default(10.0)
+  monthlySpendingAlertUsd Float    @default(100.0)
+  enforceSpendingHardStop Boolean  @default(false)
+  updatedAt               DateTime @updatedAt
+}
+
+model BotUsageEvent {
+  id               String   @id @default(cuid())
+  createdAt        DateTime @default(now())
+  eventType        String   // chat_success | chat_error | rate_limit | limit_exceeded | file_upload | file_rejected | spending_alert
+  actorHash        String   // Irreversible digest of ownerId (respects privacy)
+  botUserId        String?
+  authType         String   // anonymous | bot_account | admin_session
+  conversationId   String?  // ID only, never prompt/response contents
+  modelId          String?
+  provider         String?
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  latencyMs        Int?
+  statusCode       Int?
+  errorMessage     String?
+
+  @@index([createdAt])
+  @@index([eventType, createdAt])
+  @@index([modelId, createdAt])
+  @@index([provider, createdAt])
+  @@index([botUserId, createdAt])
+}
